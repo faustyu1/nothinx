@@ -2,32 +2,32 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
-    "ANC ⇄ Off": {
+    "ANC": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Шумодав ⇄ Выкл"
+            "value": "Шумодав"
           }
         }
       }
     },
-    "ANC ⇄ Transparency": {
+    "ANC and Off": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Шумодав ⇄ Прозрачность"
+            "value": "Шумодав и выкл"
           }
         }
       }
     },
-    "ANC ⇄ Transparency ⇄ Off": {
+    "ANC and Transparency": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Шумодав ⇄ Прозрачность ⇄ Выкл"
+            "value": "Шумодав и прозрачность"
           }
         }
       }
@@ -38,6 +38,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Адаптивный"
+          }
+        }
+      }
+    },
+    "All noise modes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все режимы"
           }
         }
       }
@@ -62,12 +72,12 @@
         }
       }
     },
-    "Custom (from Nothing X)": {
+    "Custom (Nothing X)": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Свой (из Nothing X)"
+            "value": "Свой (Nothing X)"
           }
         }
       }
@@ -87,7 +97,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Двойное касание и удержание"
+            "value": "Двойное с удержанием"
           }
         }
       }
@@ -162,12 +172,12 @@
         }
       }
     },
-    "Nothing": {
+    "None": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ничего"
+            "value": "Нет"
           }
         }
       }
@@ -182,12 +192,12 @@
         }
       }
     },
-    "Play / pause": {
+    "Play or pause": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пауза / воспроизведение"
+            "value": "Пуск и пауза"
           }
         }
       }
@@ -237,7 +247,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Касание и удержание"
+            "value": "Удержание"
           }
         }
       }
@@ -252,12 +262,12 @@
         }
       }
     },
-    "Transparency ⇄ Off": {
+    "Transparency and Off": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прозрачность ⇄ Выкл"
+            "value": "Прозрачность и выкл"
           }
         }
       }

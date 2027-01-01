@@ -22,7 +22,7 @@ enum MenuBarDisplay: String, CaseIterable {
 final class BudsController {
     private(set) var status: BudsConnection.Status = .noDevice
     private(set) var state = BudsState()
-    private(set) var deviceName = "CMF Buds"
+    private(set) var deviceName = "Nothinx"
     private(set) var ringing: Set<Earbud> = []
     private(set) var lastSeenBattery: [Battery?] = [nil, nil]
 

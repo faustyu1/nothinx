@@ -14,31 +14,13 @@ enum NoiseOption: String, AppEnum {
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Noise control mode"
     static let caseDisplayRepresentations: [NoiseOption: DisplayRepresentation] = [
-        .anc: DisplayRepresentation(title: "ANC", image: .init(systemName: "waveform.path.ecg")),
+        .anc: DisplayRepresentation(title: "ANC", image: .init(systemName: "waveform.badge.minus")),
         .transparency: DisplayRepresentation(title: "Transparency", image: .init(systemName: "ear.and.waveform")),
-        .off: DisplayRepresentation(title: "Off", image: .init(systemName: "speaker.slash")),
+        .off: DisplayRepresentation(title: "Off", image: .init(systemName: "circle.slash")),
     ]
 
     init(_ choice: NoiseChoice) { self = NoiseOption(rawValue: choice.rawValue)! }
     var choice: NoiseChoice { NoiseChoice(rawValue: rawValue)! }
-}
-
-extension NoiseChoice {
-    var title: String {
-        switch self {
-        case .anc: String(localized: "ANC")
-        case .transparency: String(localized: "Transparency")
-        case .off: String(localized: "Off")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .anc: "waveform.path.ecg"
-        case .transparency: "ear.and.waveform"
-        case .off: "speaker.slash"
-        }
-    }
 }
 
 struct SetNoiseModeIntent: AppIntent {
@@ -120,9 +102,12 @@ struct ControlProvider: TimelineProvider {
 }
 
 struct ModeButton: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let choice: NoiseChoice
     let selected: Bool
     var compact = false
+
+    private var isAccented: Bool { renderingMode == .accented }
 
     var body: some View {
         Button(intent: SetNoiseModeIntent(choice)) {
@@ -133,23 +118,33 @@ struct ModeButton: View {
                         Text(choice.title).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
                     }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12, weight: .medium))
                     .padding(.horizontal, 10)
                 } else {
                     VStack(spacing: 6) {
-                        Image(systemName: choice.symbol).font(.system(size: 20, weight: .medium))
-                        Text(choice.title).font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Image(systemName: choice.symbol).font(.system(size: 19, weight: .medium))
+                        Text(choice.title).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(
-                selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.fill.secondary),
-                in: .rect(cornerRadius: compact ? 10 : 16)
-            )
+            .foregroundStyle(foreground)
+            .background(background, in: .rect(cornerRadius: compact ? 10 : 16))
+            .widgetAccentable(selected)
         }
         .buttonStyle(.plain)
+    }
+
+    private var foreground: Color {
+        if isAccented { return selected ? .primary : .secondary }
+        return selected ? .white : .primary
+    }
+
+    private var background: AnyShapeStyle {
+        if isAccented {
+            return selected ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.fill.quaternary)
+        }
+        return selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.fill.secondary)
     }
 }
 
@@ -178,7 +173,7 @@ struct ControlWidgetView: View {
                 }
             } else {
                 Spacer(minLength: 0)
-                Text(snapshot == nil ? String(localized: "Open Nothinx") : String(localized: "Earbuds not connected"))
+                Text(snapshot == nil ? String(localized: "Open Nothinx") : String(localized: "Not connected"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -188,21 +183,22 @@ struct ControlWidgetView: View {
     }
 
     private func header(_ snapshot: WidgetSnapshot?) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             Image(systemName: "earbuds")
+                .foregroundStyle(.secondary)
             Text(snapshot?.name ?? "Nothinx").lineLimit(1)
             Spacer(minLength: 4)
-            if let snapshot, snapshot.connected {
-                Text(batteryText(snapshot)).monospacedDigit().foregroundStyle(.secondary)
+            if let snapshot, snapshot.connected, let low = lowestBattery(snapshot) {
+                Text("\(low)%")
+                    .monospacedDigit()
+                    .foregroundStyle(low <= 15 ? .red : low <= 25 ? .orange : .secondary)
             }
         }
-        .font(.system(size: 11, weight: .semibold))
+        .font(.system(size: 11, weight: .medium))
     }
 
-    private func batteryText(_ snapshot: WidgetSnapshot) -> String {
-        let levels = [snapshot.left, snapshot.right].compactMap { $0?.level }
-        guard let low = levels.min() else { return "" }
-        return "\(low)%"
+    private func lowestBattery(_ snapshot: WidgetSnapshot) -> Int? {
+        [snapshot.left, snapshot.right].compactMap { $0?.level }.min()
     }
 }
 

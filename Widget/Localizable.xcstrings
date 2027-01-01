@@ -22,16 +22,6 @@
         }
       }
     },
-    "Earbuds not connected": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Наушники не подключены"
-          }
-        }
-      }
-    },
     "Mode": {
       "localizations": {
         "ru": {
@@ -62,6 +52,16 @@
         }
       }
     },
+    "Not connected": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не подключены"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "ru": {
@@ -87,7 +87,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открой Nothinx"
+            "value": "Откройте Nothinx"
           }
         }
       }

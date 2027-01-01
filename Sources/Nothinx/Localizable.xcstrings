@@ -12,6 +12,16 @@
         }
       }
     },
+    "ANC level": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уровень шумодава"
+          }
+        }
+      }
+    },
     "Battery": {
       "localizations": {
         "ru": {
@@ -42,16 +52,6 @@
         }
       }
     },
-    "Connected": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подключены"
-          }
-        }
-      }
-    },
     "Connecting…": {
       "localizations": {
         "ru": {
@@ -62,12 +62,12 @@
         }
       }
     },
-    "Earbuds not found among paired devices": {
+    "Earbud": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Наушники не найдены среди сопряжённых"
+            "value": "Наушник"
           }
         }
       }
@@ -92,22 +92,12 @@
         }
       }
     },
-    "Find earbuds": {
+    "Firmware": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Найти наушники"
-          }
-        }
-      }
-    },
-    "Firmware %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ПО %@"
+            "value": "Прошивка"
           }
         }
       }
@@ -162,16 +152,6 @@
         }
       }
     },
-    "Level": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Уровень"
-          }
-        }
-      }
-    },
     "Low latency": {
       "localizations": {
         "ru": {
@@ -188,16 +168,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "В строке меню"
-          }
-        }
-      }
-    },
-    "Noise control": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Шумоподавление"
           }
         }
       }
@@ -232,12 +202,32 @@
         }
       }
     },
-    "Pair the earbuds with this Mac in System Settings → Bluetooth first.": {
+    "Open Bluetooth Settings": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала подключи наушники к Маку в Настройках → Bluetooth."
+            "value": "Открыть настройки Bluetooth"
+          }
+        }
+      }
+    },
+    "Pair your Nothing or CMF earbuds in Bluetooth settings to control noise mode, sound, and gestures.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите наушники Nothing или CMF в настройках Bluetooth, чтобы управлять шумоподавлением, звуком и жестами."
+          }
+        }
+      }
+    },
+    "Plays a loud tone. Remove the earbud from your ear first.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизводит громкий сигнал. Сначала выньте наушник из уха."
           }
         }
       }
@@ -262,6 +252,16 @@
         }
       }
     },
+    "Remove the earbud from your ear before ringing.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала выньте наушник из уха."
+          }
+        }
+      }
+    },
     "Right": {
       "localizations": {
         "ru": {
@@ -272,22 +272,32 @@
         }
       }
     },
+    "Ring left": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти левый"
+          }
+        }
+      }
+    },
+    "Ring right": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти правый"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Настройки"
-          }
-        }
-      }
-    },
-    "Sound": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Звук"
           }
         }
       }
@@ -312,16 +322,6 @@
         }
       }
     },
-    "The earbud beeps loudly, take it out of your ear first.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Наушник громко пищит, вынь его из уха."
-          }
-        }
-      }
-    },
     "Transp.": {
       "localizations": {
         "ru": {
@@ -332,12 +332,22 @@
         }
       }
     },
-    "Transparency": {
+    "Ultra Bass": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прозрачность"
+            "value": "Ultra Bass"
+          }
+        }
+      }
+    },
+    "Ultra Bass level": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уровень Ultra Bass"
           }
         }
       }

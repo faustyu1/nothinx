@@ -1,3 +1,4 @@
+import AppKit
 import NothinxKit
 import SwiftUI
 
@@ -23,82 +24,109 @@ struct PanelView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
             header
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 10)
+
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    BatteryRow(controller: controller)
+                VStack(alignment: .leading, spacing: 18) {
                     if controller.isConnected {
-                        Divider()
                         NoiseSection(controller: controller)
-                        Divider()
                         SoundSection(controller: controller)
-                        Divider()
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Divider().padding(.bottom, 6)
                             GesturesSection(controller: controller, expanded: isOpen(.gestures))
                             FeaturesSection(controller: controller, expanded: isOpen(.features))
                             SettingsSection(controller: controller, expanded: isOpen(.settings))
                         }
                     } else {
-                        disconnectedHint
-                        SettingsSection(controller: controller, expanded: isOpen(.settings))
+                        disconnectedContent
+                        VStack(alignment: .leading, spacing: 2) {
+                            Divider().padding(.bottom, 6)
+                            SettingsSection(controller: controller, expanded: isOpen(.settings))
+                        }
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 14)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
             }
+            .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(contentHeight, maxHeight - 120))
+            .frame(height: contentHeight > 0 ? min(contentHeight, maxHeight - 120) : nil)
+            .frame(maxHeight: maxHeight - 120)
+
             Divider()
             footer
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
         }
-        .padding(16)
         .frame(width: 340)
-        .animation(.smooth(duration: 0.25), value: openExtra)
+        .animation(.smooth(duration: 0.22), value: openExtra)
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(controller.deviceName).font(.headline)
-                HStack(spacing: 5) {
-                    Circle().fill(statusColor).frame(width: 7, height: 7)
-                    Text(statusText).font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(controller.deviceName)
+                    .font(.headline)
+                    .lineLimit(1)
+                if !controller.isConnected, controller.status != .noDevice {
+                    Spacer(minLength: 4)
+                    Text(controller.status == .connecting ? String(localized: "Connecting…") : String(localized: "Not connected"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
-            Spacer()
-            if let firmware = controller.state.firmware, controller.isConnected {
-                Text("Firmware \(firmware)").font(.caption2).foregroundStyle(.tertiary)
+
+            if controller.isConnected {
+                BatteryStrip(
+                    left: controller.state.left,
+                    right: controller.state.right,
+                    caseBattery: controller.state.caseBattery,
+                    dimmed: false
+                )
+            } else if controller.status != .noDevice, controller.lastSeenBattery.contains(where: { $0 != nil }) {
+                BatteryStrip(
+                    left: controller.lastSeenBattery[0],
+                    right: controller.lastSeenBattery[1],
+                    caseBattery: nil,
+                    dimmed: true
+                )
             }
         }
-    }
-
-    private var statusText: String {
-        switch controller.status {
-        case .noDevice: String(localized: "Earbuds not found among paired devices")
-        case .disconnected: String(localized: "Not connected")
-        case .connecting: String(localized: "Connecting…")
-        case .connected: String(localized: "Connected")
-        }
-    }
-
-    private var statusColor: Color {
-        switch controller.status {
-        case .connected: .green
-        case .connecting: .orange
-        default: .secondary
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
-    private var disconnectedHint: some View {
+    private var disconnectedContent: some View {
         if controller.status == .noDevice {
-            Text("Pair the earbuds with this Mac in System Settings → Bluetooth first.")
-                .font(.callout).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Pair your Nothing or CMF earbuds in Bluetooth settings to control noise mode, sound, and gestures.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") {
+                        NSWorkspace.shared.open(url)
+                    }
+                } label: {
+                    Text("Open Bluetooth Settings")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+            }
         } else {
             Button {
                 controller.connect()
             } label: {
-                Label("Connect", systemImage: "link").frame(maxWidth: .infinity)
+                Text("Connect")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
             .controlSize(.large)
@@ -108,69 +136,67 @@ struct PanelView: View {
 
     private var footer: some View {
         HStack {
-            Button("Reconnect", systemImage: "arrow.clockwise") { controller.reconnect() }
-                .disabled(controller.status == .noDevice)
+            if controller.isConnected {
+                FooterButton(title: String(localized: "Reconnect")) {
+                    controller.reconnect()
+                }
+            }
             Spacer()
-            Button("Quit", systemImage: "power") { NSApplication.shared.terminate(nil) }
-                .keyboardShortcut("q")
+            FooterButton(title: String(localized: "Quit")) {
+                NSApplication.shared.terminate(nil)
+            }
+            .keyboardShortcut("q")
         }
-        .buttonStyle(.glass)
-        .controlSize(.small)
     }
 }
 
 // MARK: - Battery
 
-private struct BatteryRow: View {
-    let controller: BudsController
+private struct BatteryStrip: View {
+    let left: Battery?
+    let right: Battery?
+    let caseBattery: Battery?
+    let dimmed: Bool
 
     var body: some View {
-        let live = controller.isConnected
-        let state = controller.state
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-            BatteryCell(title: String(localized: "Left"), symbol: "earbuds", battery: live ? state.left : controller.lastSeenBattery[0])
-            BatteryCell(title: String(localized: "Right"), symbol: "earbuds", battery: live ? state.right : controller.lastSeenBattery[1])
+        HStack(spacing: 14) {
+            BatteryItem(title: String(localized: "Left"), battery: left, dimmed: dimmed)
+            BatteryItem(title: String(localized: "Right"), battery: right, dimmed: dimmed)
             // The case only reports while a bud sits in it; hide it otherwise.
-            if live, let caseBattery = state.caseBattery {
-                BatteryCell(title: String(localized: "Case"), symbol: "earbuds.case", battery: caseBattery)
-            }
+            if let caseBattery {
+                BatteryItem(title: String(localized: "Case"), battery: caseBattery, dimmed: dimmed)
             }
         }
-        .opacity(live ? 1 : 0.5)
+        .opacity(dimmed ? 0.65 : 1)
     }
 }
 
-private struct BatteryCell: View {
+private struct BatteryItem: View {
     let title: String
-    let symbol: String
     let battery: Battery?
+    let dimmed: Bool
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 4) {
-                Image(systemName: symbol).font(.caption)
-                Text(title).font(.caption)
-                if battery?.charging == true {
-                    Image(systemName: "bolt.fill").font(.caption2).foregroundStyle(.yellow)
-                }
-            }
-            .foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+            Text(title)
+                .foregroundStyle(.secondary)
             Text(battery.map { "\($0.level)%" } ?? "—")
-                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .fontWeight(.medium)
                 .monospacedDigit()
-            Gauge(value: Double(battery?.level ?? 0), in: 0...100) { EmptyView() }
-                .gaugeStyle(.accessoryLinearCapacity)
-                .tint(tint)
+                .foregroundStyle(levelColor)
+            if !dimmed, battery?.charging == true {
+                Image(systemName: "bolt.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .font(.subheadline)
+        .lineLimit(1)
     }
 
-    private var tint: Color {
-        guard let level = battery?.level else { return .secondary }
-        return level <= 15 ? .red : level <= 30 ? .orange : .green
+    private var levelColor: Color {
+        guard !dimmed, let level = battery?.level else { return .secondary }
+        return level <= 15 ? .red : level <= 25 ? .orange : .primary
     }
 }
 
@@ -178,66 +204,56 @@ private struct BatteryCell: View {
 
 private struct NoiseSection: View {
     let controller: BudsController
-    @Namespace private var glass
 
     var body: some View {
         let mode = controller.state.noiseMode
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Noise control").font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 8) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
-                    ModeButton(title: String(localized: "ANC"), symbol: "waveform.path.ecg", selected: mode?.isANC == true) {
+                    ModeButton(choice: .anc, selected: mode?.isANC == true) {
                         controller.enableANC()
                     }
-                    ModeButton(title: String(localized: "Transparency"), symbol: "ear.and.waveform", selected: mode == .transparency) {
+                    ModeButton(choice: .transparency, selected: mode == .transparency) {
                         controller.setNoiseMode(.transparency)
                     }
-                    ModeButton(title: String(localized: "Off"), symbol: "speaker.slash", selected: mode == .off) {
+                    ModeButton(choice: .off, selected: mode == .off) {
                         controller.setNoiseMode(.off)
                     }
                 }
             }
 
             if let mode, mode.isANC {
-                GlassEffectContainer(spacing: 6) {
-                    HStack(spacing: 6) {
-                        ForEach(NoiseMode.ancLevels, id: \.self) { level in
-                            Button {
-                                controller.setNoiseMode(level)
-                            } label: {
-                                Text(level.title).font(.caption).frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.vertical, 6)
-                            .glassEffect(
-                                level == mode ? .regular.tint(.accentColor).interactive() : .regular.interactive(),
-                                in: .capsule
-                            )
-                            .glassEffectID(level, in: glass)
-                        }
-                    }
-                }
+                SegmentedControl(
+                    options: NoiseMode.ancLevels,
+                    selection: mode,
+                    label: \.title,
+                    onSelect: controller.setNoiseMode
+                )
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(.smooth(duration: 0.25), value: mode)
+        .animation(.smooth(duration: 0.22), value: mode)
     }
 }
 
 private struct ModeButton: View {
-    let title: String
-    let symbol: String
+    let choice: NoiseChoice
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                Image(systemName: symbol).font(.title3)
-                Text(title).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+                Image(systemName: choice.symbol)
+                    .font(.system(size: 17, weight: .medium))
+                Text(choice.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .foregroundStyle(selected ? .white : .primary)
+            .contentShape(.rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .glassEffect(
@@ -255,57 +271,39 @@ private struct SoundSection: View {
     var body: some View {
         let state = controller.state
         VStack(alignment: .leading, spacing: 10) {
-            Text("Sound").font(.subheadline.weight(.semibold))
-            Picker("Equalizer", selection: Binding(
-                get: { state.equalizer ?? .balanced },
-                set: { controller.setEqualizer($0) }
-            )) {
-                ForEach(EQPreset.allCases, id: \.self) { Text($0.title).tag($0) }
+            SettingRow(title: String(localized: "Equalizer")) {
+                InlinePicker(
+                    options: EQPreset.allCases,
+                    selection: state.equalizer ?? .balanced,
+                    label: \.title,
+                    onSelect: controller.setEqualizer
+                )
             }
 
-            Toggle("Ultra Bass", isOn: Binding(
-                get: { state.ultraBassEnabled ?? false },
-                set: { controller.setUltraBass(enabled: $0) }
-            ))
-            .toggleStyle(.switch)
+            VStack(alignment: .leading, spacing: 8) {
+                SettingRow(title: String(localized: "Ultra Bass")) {
+                    Toggle(String(localized: "Ultra Bass"), isOn: Binding(
+                        get: { state.ultraBassEnabled ?? false },
+                        set: { controller.setUltraBass(enabled: $0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
 
-            if state.ultraBassEnabled == true {
-                UltraBassLevels(level: state.ultraBassLevel ?? 3) { controller.setUltraBass(level: $0) }
-            }
-        }
-    }
-}
-
-/// One button per level: a write per tap, no drag events to miss.
-private struct UltraBassLevels: View {
-    let level: Int
-    let onSelect: (Int) -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text("Level").font(.caption).foregroundStyle(.secondary)
-            GlassEffectContainer(spacing: 6) {
-                HStack(spacing: 6) {
-                    ForEach(1...5, id: \.self) { value in
-                        Button {
-                            onSelect(value)
-                        } label: {
-                            Text("\(value)")
-                                .font(.callout.weight(.semibold))
-                                .monospacedDigit()
-                                .frame(maxWidth: .infinity, minHeight: 26)
-                                .foregroundStyle(value == level ? .white : .primary)
-                                .contentShape(.capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(
-                            value == level ? .regular.tint(.accentColor).interactive() : .regular.interactive(),
-                            in: .capsule
-                        )
-                    }
+                if state.ultraBassEnabled == true {
+                    /// One button per level: a write per click, no drag events to drop.
+                    SegmentedControl(
+                        options: Array(1...5),
+                        selection: state.ultraBassLevel ?? 3,
+                        label: { "\($0)" },
+                        monospacedDigits: true,
+                        onSelect: { controller.setUltraBass(level: $0) }
+                    )
                 }
             }
         }
+        .animation(.smooth(duration: 0.2), value: state.ultraBassEnabled)
     }
 }
 
@@ -317,30 +315,29 @@ private struct GesturesSection: View {
     @State private var bud: Earbud = .left
 
     var body: some View {
-        ExpandableSection(title: String(localized: "Gestures"), symbol: "hand.tap", expanded: $expanded) {
-            VStack(alignment: .leading, spacing: 8) {
-                Picker("", selection: $bud) {
-                    ForEach(Earbud.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+        ExpandableSection(title: String(localized: "Gestures"), expanded: $expanded) {
+            VStack(alignment: .leading, spacing: 10) {
+                SegmentedControl(
+                    options: Earbud.allCases,
+                    selection: bud,
+                    label: \.title,
+                    onSelect: { bud = $0 }
+                )
 
-                ForEach(Gesture.allCases, id: \.self) { gesture in
-                    let key = GestureKey(bud: bud, gesture: gesture)
-                    LabeledContent(gesture.title) {
-                        Picker("", selection: Binding(
-                            get: { controller.state.gestures[key] ?? .none },
-                            set: { controller.setGesture(key, $0) }
-                        )) {
-                            ForEach(GestureAction.allCases, id: \.self) { Text($0.title).tag($0) }
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Gesture.allCases, id: \.self) { gesture in
+                        let key = GestureKey(bud: bud, gesture: gesture)
+                        SettingRow(title: gesture.title) {
+                            InlinePicker(
+                                options: GestureAction.allCases,
+                                selection: controller.state.gestures[key] ?? .none,
+                                label: \.title,
+                                onSelect: { controller.setGesture(key, $0) }
+                            )
                         }
-                        .labelsHidden()
-                        .frame(width: 150)
                     }
-                    .font(.callout)
                 }
             }
-            .padding(.top, 6)
         }
     }
 }
@@ -353,44 +350,92 @@ private struct FeaturesSection: View {
 
     var body: some View {
         let state = controller.state
-        ExpandableSection(title: String(localized: "Features"), symbol: "slider.horizontal.3", expanded: $expanded) {
+        ExpandableSection(title: String(localized: "Features"), expanded: $expanded) {
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("In-ear detection", isOn: Binding(
-                    get: { state.inEarDetection ?? false },
-                    set: { controller.setInEarDetection($0) }
-                ))
-                Toggle("Low latency", isOn: Binding(
-                    get: { state.lowLatency ?? false },
-                    set: { controller.setLowLatency($0) }
-                ))
-                Toggle("Spatial audio", isOn: Binding(
-                    get: { state.spatialAudio ?? false },
-                    set: { controller.setSpatialAudio($0) }
-                ))
-                Text("Find earbuds").padding(.top, 4)
-                HStack(spacing: 8) {
-                    ForEach(Earbud.allCases, id: \.self) { bud in
-                        let ringing = controller.ringing.contains(bud)
-                        Button {
-                            controller.toggleRinging(bud)
-                        } label: {
-                            Label(
-                                ringing ? String(localized: "Stop") : bud.title,
-                                systemImage: ringing ? "speaker.slash.fill" : "speaker.wave.3.fill"
-                            )
-                            .frame(maxWidth: .infinity)
+                SettingRow(title: String(localized: "In-ear detection")) {
+                    Toggle(String(localized: "In-ear detection"), isOn: Binding(
+                        get: { state.inEarDetection ?? false },
+                        set: { controller.setInEarDetection($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
+
+                SettingRow(title: String(localized: "Low latency")) {
+                    Toggle(String(localized: "Low latency"), isOn: Binding(
+                        get: { state.lowLatency ?? false },
+                        set: { controller.setLowLatency($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
+
+                SettingRow(title: String(localized: "Spatial audio")) {
+                    Toggle(String(localized: "Spatial audio"), isOn: Binding(
+                        get: { state.spatialAudio ?? false },
+                        set: { controller.setSpatialAudio($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    GlassEffectContainer(spacing: 8) {
+                        HStack(spacing: 8) {
+                            ForEach(Earbud.allCases, id: \.self) { bud in
+                                RingButton(
+                                    bud: bud,
+                                    ringing: controller.ringing.contains(bud)
+                                ) {
+                                    controller.toggleRinging(bud)
+                                }
+                            }
                         }
-                        .buttonStyle(.glassProminent)
-                        .tint(ringing ? .red : .accentColor)
+                    }
+
+                    if state.inEar.values.contains(true) {
+                        Text("Remove the earbud from your ear before ringing.")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
                     }
                 }
-                Text("The earbud beeps loudly, take it out of your ear first.")
-                    .font(.caption2).foregroundStyle(.secondary)
+                .padding(.top, 6)
             }
-            .toggleStyle(.switch)
-            .font(.callout)
-            .padding(.top, 6)
         }
+    }
+}
+
+private struct RingButton: View {
+    let bud: Earbud
+    let ringing: Bool
+    let action: () -> Void
+
+    private var title: String {
+        if ringing { return String(localized: "Stop") }
+        return bud == .left ? String(localized: "Ring left") : String(localized: "Ring right")
+    }
+
+    var body: some View {
+        if ringing {
+            button
+                .buttonStyle(.glassProminent)
+                .tint(.red)
+        } else {
+            button
+                .buttonStyle(.glass)
+        }
+    }
+
+    private var button: some View {
+        Button(action: action) {
+            Label(title, systemImage: ringing ? "stop.fill" : "speaker.wave.2")
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+        }
+        .help(String(localized: "Plays a loud tone. Remove the earbud from your ear first."))
     }
 }
 
@@ -401,57 +446,219 @@ private struct SettingsSection: View {
     @Binding var expanded: Bool
 
     var body: some View {
-        ExpandableSection(title: String(localized: "Settings"), symbol: "gearshape", expanded: $expanded) {
+        ExpandableSection(title: String(localized: "Settings"), expanded: $expanded) {
             VStack(alignment: .leading, spacing: 8) {
-                Picker("Menu bar", selection: $controller.menuBarDisplay) {
-                    ForEach(MenuBarDisplay.allCases, id: \.self) { Text($0.title).tag($0) }
+                SettingRow(title: String(localized: "Menu bar")) {
+                    InlinePicker(
+                        options: MenuBarDisplay.allCases,
+                        selection: controller.menuBarDisplay,
+                        label: \.title,
+                        onSelect: { controller.menuBarDisplay = $0 }
+                    )
                 }
-                Toggle("Launch at login", isOn: $controller.launchAtLogin)
-                    .toggleStyle(.switch)
+
+                SettingRow(title: String(localized: "Launch at login")) {
+                    Toggle(String(localized: "Launch at login"), isOn: $controller.launchAtLogin)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
+
+                if controller.isConnected, let firmware = controller.state.firmware {
+                    SettingRow(title: String(localized: "Firmware")) {
+                        Text(firmware)
+                            .font(.callout)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
-            .font(.callout)
-            .padding(.top, 6)
         }
     }
 }
 
-// MARK: - Expandable section
+// MARK: - Shared controls
 
-/// Disclosure row whose whole width is clickable, unlike DisclosureGroup's small chevron.
+/// Full-width segmented track with a single sliding capsule thumb and fixed font weight (no layout shift).
+private struct SegmentedControl<Option: Hashable>: View {
+    let options: [Option]
+    let selection: Option
+    let label: (Option) -> String
+    var monospacedDigits = false
+    let onSelect: (Option) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Namespace private var thumb
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                let selected = option == selection
+                Button {
+                    onSelect(option)
+                } label: {
+                    Text(label(option))
+                        .font(.caption.weight(.medium))
+                        .monospacedDigitIf(monospacedDigits)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .foregroundStyle(selected ? .primary : .secondary)
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                        .background {
+                            if selected {
+                                Capsule()
+                                    .fill(thumbFill)
+                                    .shadow(
+                                        color: colorScheme == .light ? .black.opacity(0.08) : .clear,
+                                        radius: 1.5,
+                                        y: 0.5
+                                    )
+                                    .matchedGeometryEffect(id: "thumb", in: thumb)
+                            }
+                        }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(2)
+        .background(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.06), in: .capsule)
+        .animation(.smooth(duration: 0.18), value: selection)
+    }
+
+    private var thumbFill: Color {
+        colorScheme == .dark ? .white.opacity(0.16) : .white
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func monospacedDigitIf(_ enabled: Bool) -> some View {
+        if enabled { monospacedDigit() } else { self }
+    }
+}
+
+/// Borderless menu picker that renders as value text with a trailing caret, highlighting on hover.
+private struct InlinePicker<Option: Hashable>: View {
+    let options: [Option]
+    let selection: Option
+    let label: (Option) -> String
+    let onSelect: (Option) -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Menu {
+            ForEach(options, id: \.self) { option in
+                Button {
+                    onSelect(option)
+                } label: {
+                    if option == selection {
+                        Label(label(option), systemImage: "checkmark")
+                    } else {
+                        Text(label(option))
+                    }
+                }
+            }
+        } label: {
+            Text(label(selection))
+                .font(.callout)
+                .foregroundStyle(hovering ? .primary : .secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.visible)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(
+            Color.primary.opacity(hovering ? 0.07 : 0),
+            in: .rect(cornerRadius: 6)
+        )
+        .padding(.trailing, -6)
+        .onHover { hovering = $0 }
+    }
+}
+
+private struct SettingRow<Control: View>: View {
+    let title: String
+    @ViewBuilder let control: Control
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.callout)
+                .lineLimit(1)
+                .layoutPriority(1)
+            Spacer(minLength: 8)
+            control
+        }
+        .frame(minHeight: 24)
+    }
+}
+
+/// Disclosure row whose whole width is clickable, aligned to the same column edges as the rows above.
 private struct ExpandableSection<Content: View>: View {
     let title: String
-    let symbol: String
     @Binding var expanded: Bool
     @ViewBuilder let content: Content
+    @State private var hovering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 expanded.toggle()
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: symbol).frame(width: 20)
+                HStack(spacing: 8) {
                     Text(title)
+                        .font(.callout.weight(.medium))
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 7)
+                .background(
+                    Color.primary.opacity(hovering ? 0.06 : 0),
+                    in: .rect(cornerRadius: 8)
+                )
+                .padding(.horizontal, -8)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .glassEffect(expanded ? .regular.interactive() : .identity.interactive(), in: .rect(cornerRadius: 12))
+            .onHover { hovering = $0 }
 
             if expanded {
                 content
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 6)
+                    .padding(.top, 6)
+                    .padding(.bottom, 10)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+    }
+}
+
+private struct FooterButton: View {
+    let title: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.callout)
+                .foregroundStyle(hovering ? .primary : .secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    Color.primary.opacity(hovering ? 0.06 : 0),
+                    in: .rect(cornerRadius: 6)
+                )
+                .padding(.horizontal, -8)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
     }
 }

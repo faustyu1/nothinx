@@ -42,7 +42,7 @@ public enum EQPreset: UInt8, CaseIterable, Sendable {
         case .pop: String(localized: "Pop", bundle: #bundle)
         case .vocals: String(localized: "Enhance vocals", bundle: #bundle)
         case .classical: String(localized: "Classical", bundle: #bundle)
-        case .custom: String(localized: "Custom (from Nothing X)", bundle: #bundle)
+        case .custom: String(localized: "Custom (Nothing X)", bundle: #bundle)
         case .dirac: "Dirac Opteo"
         }
     }
@@ -86,17 +86,17 @@ public enum GestureAction: UInt8, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .none: String(localized: "Nothing", bundle: #bundle)
-        case .playPause: String(localized: "Play / pause", bundle: #bundle)
+        case .none: String(localized: "None", bundle: #bundle)
+        case .playPause: String(localized: "Play or pause", bundle: #bundle)
         case .previous: String(localized: "Previous track", bundle: #bundle)
         case .next: String(localized: "Next track", bundle: #bundle)
         case .voiceAssistant: String(localized: "Voice assistant", bundle: #bundle)
         case .volumeUp: String(localized: "Volume up", bundle: #bundle)
         case .volumeDown: String(localized: "Volume down", bundle: #bundle)
-        case .noiseAll: String(localized: "ANC ⇄ Transparency ⇄ Off", bundle: #bundle)
-        case .noiseANCTransparency: String(localized: "ANC ⇄ Transparency", bundle: #bundle)
-        case .noiseANCOff: String(localized: "ANC ⇄ Off", bundle: #bundle)
-        case .noiseTransparencyOff: String(localized: "Transparency ⇄ Off", bundle: #bundle)
+        case .noiseAll: String(localized: "All noise modes", bundle: #bundle)
+        case .noiseANCTransparency: String(localized: "ANC and Transparency", bundle: #bundle)
+        case .noiseANCOff: String(localized: "ANC and Off", bundle: #bundle)
+        case .noiseTransparencyOff: String(localized: "Transparency and Off", bundle: #bundle)
         }
     }
 }
